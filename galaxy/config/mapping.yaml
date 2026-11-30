@@ -38,6 +38,12 @@ Sections:
         mapping: ["speciesName", "genusName", "Marker lineage"]
       report:
         filter: true
+    rMLST rank:
+      data:
+        mapping: rMLST_rank
+      report:
+        filter: true
+        description: Taxonomic rank of the rMLST prediction (e.g. SPECIES, GENUS).
     Provided Species:
       data:
         mapping: species
