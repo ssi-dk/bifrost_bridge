@@ -10,7 +10,7 @@ from bifrost_bridge.mlst import process_mlst_data
 from bifrost_bridge.plasmidfinder import process_plasmidfinder_data
 from bifrost_bridge.pmlst import process_pmlst_data
 from bifrost_bridge.quast import process_quast_data
-from bifrost_bridge.rmlst import process_rmlst_data
+from bifrost_bridge.rmlst import normalize_rmlst_columns, process_rmlst_data
 from bifrost_bridge.shovill import process_shovill_data
 from bifrost_bridge.ssiamb import process_ssiamb_data
 
@@ -128,7 +128,7 @@ def process_qc_data(
         if not Path(rmlst_path).exists():
             raise FileNotFoundError(f"File not found: {rmlst_path}")
         process_rmlst_data(input_path=rmlst_path, output_path="parsed_rmlst.tsv", parsed=True)
-        _write_header_if_empty("parsed_rmlst.tsv", "rMLST_match\trMLST_support")
+        normalize_rmlst_columns(Path("parsed_rmlst.tsv"))
 
     if shovill_path is not None:
         if not Path(shovill_path).exists():

@@ -6,6 +6,34 @@ import pandas as pd
 from bifrost_bridge.cli import build_parser
 from bifrost_bridge import core
 
+# rMLST species-ID JSON reports each prediction in `taxon_prediction` with the
+# keys rank (e.g. SPECIES, GENUS), taxon, support and taxonomy. These are the
+# bifrost column names for the values passed on to bridge_qc.
+RMLST_COLUMNS = {
+    "taxon": "rMLST_match",
+    "support": "rMLST_support",
+    "rank": "rMLST_rank",
+}
+
+
+def normalize_rmlst_columns(output_file: Path) -> None:
+    """Rename raw rMLST columns to bifrost names and ensure all bifrost columns exist."""
+    if output_file.stat().st_size == 0:
+        output_file.write_text("\t".join(RMLST_COLUMNS.values()), encoding="utf-8")
+        return
+    df = pd.read_csv(output_file, sep="\t", dtype=str, keep_default_na=False)
+    df = df.rename(
+        columns={
+            raw: bifrost
+            for raw, bifrost in RMLST_COLUMNS.items()
+            if raw in df.columns and bifrost not in df.columns
+        }
+    )
+    for bifrost in RMLST_COLUMNS.values():
+        if bifrost not in df.columns:
+            df[bifrost] = ""
+    df.to_csv(output_file, sep="\t", index=False)
+
 
 def process_rmlst_data(
     input_path: str,

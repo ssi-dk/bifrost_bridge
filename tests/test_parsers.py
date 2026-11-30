@@ -157,7 +157,7 @@ def test_rmlst_json_extracts_taxon_prediction(tmp_path: Path) -> None:
     process_rmlst_data(str(TEST_DATA / "rmlst.json"), str(output_path), parsed=False)
     df = read_tsv(output_path)
     assert "support" in df.columns
-    assert not df.empty
+    assert df.iloc[0]["rank"] == "SPECIES"
 
 
 def test_shovill_extracts_average_coverage(tmp_path: Path) -> None:
@@ -249,6 +249,41 @@ def test_qc_combines_parsed_rmlst_output(tmp_path: Path) -> None:
         df = read_tsv(tmp_path / "combined.tsv")
         assert df.iloc[0]["rMLST_match"] == "Clostridioides difficile"
         assert int(df.iloc[0]["rMLST_support"]) == 100
+    finally:
+        os.chdir(cwd)
+
+
+def test_qc_passes_through_rmlst_rank(tmp_path: Path) -> None:
+    input_path = tmp_path / "rmlst.tabular"
+    input_path.write_text(
+        "rank\ttaxon\tsupport\ttaxonomy\n"
+        "SPECIES\tClostridioides difficile\t100\tBacillota > Clostridioides difficile\n",
+        encoding="utf-8",
+    )
+    cwd = Path.cwd()
+    os.chdir(tmp_path)
+    try:
+        process_qc_data(rmlst_path=str(input_path), output_path="combined.tsv")
+        df = read_tsv(tmp_path / "combined.tsv")
+        assert df.iloc[0]["rMLST_rank"] == "SPECIES"
+        assert df.iloc[0]["rMLST_match"] == "Clostridioides difficile"
+        assert int(df.iloc[0]["rMLST_support"]) == 100
+    finally:
+        os.chdir(cwd)
+
+
+def test_qc_rmlst_without_rank_keeps_rank_column(tmp_path: Path) -> None:
+    input_path = tmp_path / "rmlst.tabular"
+    input_path.write_text(
+        "rMLST_match\trMLST_support\nClostridioides difficile\t100\n",
+        encoding="utf-8",
+    )
+    cwd = Path.cwd()
+    os.chdir(tmp_path)
+    try:
+        process_qc_data(rmlst_path=str(input_path), output_path="combined.tsv")
+        df = read_tsv(tmp_path / "combined.tsv")
+        assert "rMLST_rank" in df.columns
     finally:
         os.chdir(cwd)
 
