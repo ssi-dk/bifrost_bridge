@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from bifrost_bridge.cli import build_parser
 from bifrost_bridge import core
+from bifrost_bridge.cli import build_parser
 
 # rMLST species-ID JSON reports each prediction in `taxon_prediction` with the
 # keys rank (e.g. SPECIES, GENUS), taxon, support and taxonomy. These are the
