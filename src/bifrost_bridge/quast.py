@@ -39,6 +39,12 @@ def process_quast_data(
         df.import_data(input_file, file_type="tsv", add_header=add_header)
 
     if filter_columns:
+        requested_columns = [column.strip() for column in filter_columns.split(",")]
+        if (
+            "Avg. coverage depth" in requested_columns
+            and "Avg. coverage depth" not in df.df.columns
+        ):
+            df.df["Avg. coverage depth"] = ""
         df.filter_columns(filter_columns)
     if replace_header:
         df.rename_header(replace_header)

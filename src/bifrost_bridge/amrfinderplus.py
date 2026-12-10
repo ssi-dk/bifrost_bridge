@@ -28,6 +28,7 @@ def process_amrfinderplus_data(
         aliases = {
             "Gene symbol": "Element symbol",
             "Sequence name": "Element name",
+            "Subtype": "Element subtype",
             "% Coverage of reference sequence": "% Coverage of reference",
             "% Identity to reference sequence": "% Identity to reference",
         }
@@ -45,6 +46,9 @@ def process_amrfinderplus_data(
             aliases.get(column, column) if column not in df.df.columns else column
             for column in requested_columns
         ]
+        for column in ("Subtype", "Element subtype", "Method"):
+            if column in resolved_columns and column not in df.df.columns:
+                df.df[column] = ""
         df.filter_columns(",".join(resolved_columns))
         if "AMR_dbv_toolv" in resolved_columns:
             version_column = resolved_columns.index("AMR_dbv_toolv")

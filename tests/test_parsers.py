@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from bifrost_bridge.amrfinderplus import process_amrfinderplus_data
 from bifrost_bridge.bifrost import process_qc_data
@@ -51,16 +52,44 @@ def test_fastp_flattens_json(tmp_path: Path) -> None:
     assert int(df.iloc[0]["total_reads"]) == 4369610
 
 
+def test_fastp_missing_counts_and_zero_denominators(tmp_path: Path) -> None:
+    input_path = tmp_path / "fastp.json"
+    output_path = tmp_path / "fastp.tsv"
+    input_path.write_text(
+        '{"summary":{"before_filtering":{"total_reads":10,"total_bases":0,"q30_rate":0}},'
+        '"read1_before_filtering":{"q30_bases":0,"total_bases":0},'
+        '"filtering_result":{"passed_filter_reads":0}}',
+        encoding="utf-8",
+    )
+    process_fastp_data(
+        str(input_path),
+        str(output_path),
+        filter_columns=(
+            "read1_before_filtering£q30_pct,read2_before_filtering£q30_pct,"
+            "summary£before_filtering£q30_pct,filtering_result£passed_filter_pct"
+        ),
+    )
+    row = read_tsv(output_path).iloc[0]
+    assert row.iloc[:3].isna().all()
+    assert row["filtering_result£passed_filter_pct"] == 0
+
+
 def test_quast_transposes_output(tmp_path: Path) -> None:
     output_path = tmp_path / "quast.tsv"
     process_quast_data(
         str(TEST_DATA / "quast.tsv"),
         str(output_path),
-        filter_columns="# contigs, Largest contig, Total length",
+        filter_columns="# contigs, Largest contig, Total length, Avg. coverage depth",
     )
     df = read_tsv(output_path)
-    assert df.columns.tolist() == ["# contigs", "Largest contig", "Total length"]
+    assert df.columns.tolist() == [
+        "# contigs",
+        "Largest contig",
+        "Total length",
+        "Avg. coverage depth",
+    ]
     assert int(df.iloc[0]["# contigs"]) == 365
+    assert pd.isna(df.iloc[0]["Avg. coverage depth"])
 
 
 def test_plasmidfinder_converts_coverage_and_contig(tmp_path: Path) -> None:
@@ -197,12 +226,19 @@ def test_ssiamb_accepts_current_ambiguous_sites_column(tmp_path: Path) -> None:
 
 
 def test_qc_combines_selected_outputs(tmp_path: Path) -> None:
+    quast_path = tmp_path / "quast.tsv"
+    quast_path.write_text(
+        (TEST_DATA / "quast.tsv").read_text(encoding="utf-8").rstrip("\n")
+        + "\nAvg. coverage depth\t133\n",
+        encoding="utf-8",
+    )
     cwd = Path.cwd()
     os.chdir(tmp_path)
     try:
         process_qc_data(
             mlst_path=str(TEST_DATA / "mlst_report.tabular"),
-            quast_path=str(TEST_DATA / "quast.tsv"),
+            fastp_path=str(TEST_DATA / "TestSample2.json"),
+            quast_path=str(quast_path),
             ssiamb_path=str(TEST_DATA / "ssiamb.tsv"),
             output_path="combined.tsv",
         )
@@ -210,17 +246,33 @@ def test_qc_combines_selected_outputs(tmp_path: Path) -> None:
         assert "MLST_Species" in df.columns
         assert "Quast_Total_Length" in df.columns
         assert "ssiamb_count" in df.columns
+        row = df.iloc[0]
+        assert row["Quast_Avg_Coverage_Depth"] == 133
+        assert row["fastp_Before_Filtering_Total_Bases"] == 610497264
+        assert row["fastp_Before_Filtering_Q30_Pct"] == pytest.approx(92.0433)
+        assert row["fastp_Read1_Before_Filtering_Q30_Pct"] == pytest.approx(
+            100 * 284803070 / 305217515
+        )
+        assert row["fastp_Read2_Before_Filtering_Q30_Pct"] == pytest.approx(
+            100 * 277118779 / 305279749
+        )
+        assert row["fastp_Passed_Filter_Pct"] == pytest.approx(100 * 4319850 / 4369610)
     finally:
         os.chdir(cwd)
 
 
-def test_qc_reads_versions_from_amrfinder_output(tmp_path: Path) -> None:
+def test_qc_reads_versions_and_hit_metadata_from_amrfinder_output(tmp_path: Path) -> None:
     input_path = tmp_path / "amrfinderplus.tsv"
     input_path.write_text(
         "Contig id\tStart\tStop\tStrand\tElement symbol\tElement name\tSubclass\t"
-        "% Coverage of reference\t% Identity to reference\tDatabase version\tTool version\n"
+        "% Coverage of reference\t% Identity to reference\tDatabase version\tTool version\t"
+        "Subtype\tMethod\n"
         "contig1\t1\t100\t+\tblaCDD\tCDD beta-lactamase\tBETA-LACTAM\t"
-        "100.00\t95.27\t2026-05-15.1\t4.2.7\n",
+        "100.00\t95.27\t2026-05-15.1\t4.2.7\tAMR\tBLASTX\n"
+        "contig2\t1\t100\t+\tblaAHM\tAHM beta-lactamase\tCARBAPENEM\t"
+        "100.00\t96.10\t2026-05-15.1\t4.2.7\t\t\n"
+        "contig3\t1\t100\t+\tgyrA_T86I\tGyrA point mutation\tQUINOLONE\t"
+        "100.00\t99.30\t2026-05-15.1\t4.2.7\tPOINT\tPOINTX\n",
         encoding="utf-8",
     )
     cwd = Path.cwd()
@@ -229,6 +281,9 @@ def test_qc_reads_versions_from_amrfinder_output(tmp_path: Path) -> None:
         process_qc_data(amrfinder_path=str(input_path), output_path="combined.tsv")
         df = read_tsv(tmp_path / "combined.tsv")
         assert df.iloc[0]["AMR_dbv_toolv"] == "2026-05-15.1,4.2.7"
+        assert df.iloc[0]["AMR_ElementSymbol"] == "blaCDD|blaAHM|gyrA_T86I"
+        assert df.iloc[0]["AMR_Subtype"] == "AMR||POINT"
+        assert df.iloc[0]["AMR_Method"] == "BLASTX||POINTX"
     finally:
         os.chdir(cwd)
 

@@ -53,8 +53,8 @@ def process_qc_data(
         process_fastp_data(
             input_path=fastp_path,
             output_path="parsed_fastp.tsv",
-            filter_columns="summary£before_filtering£total_reads, summary£before_filtering£read1_mean_length, summary£before_filtering£read2_mean_length, summary£after_filtering£total_reads, summary£after_filtering£read1_mean_length, summary£after_filtering£read2_mean_length, filtering_result£low_quality_reads, filtering_result£too_many_N_reads, filtering_result£too_short_reads, filtering_result£too_long_reads, duplication£rate, adapter_cutting£adapter_trimmed_reads, adapter_cutting£adapter_trimmed_bases, read1_before_filtering£total_cycles, read1_after_filtering£total_cycles, read2_before_filtering£total_cycles, read2_after_filtering£total_cycles",
-            replace_header="fastp_Before_Filtering_Total_Reads,fastp_Before_Filtering_Read1_Mean_Length,fastp_Before_Filtering_Read2_Mean_Length,fastp_After_Filtering_Total_Reads,fastp_After_Filtering_Read1_Mean_Length,fastp_After_Filtering_Read2_Mean_Length,fastp_Low_Quality_Reads,fastp_Too_Many_N_Reads,fastp_Too_Short_Reads,fastp_Too_Long_Reads,fastp_Duplication_Rate,fastp_Adapter_Trimmed_Reads,fastp_Adapter_Trimmed_Bases,fastp_Read1_Before_Filtering_Total_Cycles,fastp_Read1_After_Filtering_Total_Cycles,fastp_Read2_Before_Filtering_Total_Cycles,fastp_Read2_After_Filtering_Total_Cycles",
+            filter_columns="summary£before_filtering£total_reads, summary£before_filtering£read1_mean_length, summary£before_filtering£read2_mean_length, summary£after_filtering£total_reads, summary£after_filtering£read1_mean_length, summary£after_filtering£read2_mean_length, filtering_result£low_quality_reads, filtering_result£too_many_N_reads, filtering_result£too_short_reads, filtering_result£too_long_reads, duplication£rate, adapter_cutting£adapter_trimmed_reads, adapter_cutting£adapter_trimmed_bases, read1_before_filtering£total_cycles, read1_after_filtering£total_cycles, read2_before_filtering£total_cycles, read2_after_filtering£total_cycles, read1_before_filtering£q30_pct, read2_before_filtering£q30_pct, summary£before_filtering£q30_pct, summary£before_filtering£total_bases, filtering_result£passed_filter_pct",
+            replace_header="fastp_Before_Filtering_Total_Reads,fastp_Before_Filtering_Read1_Mean_Length,fastp_Before_Filtering_Read2_Mean_Length,fastp_After_Filtering_Total_Reads,fastp_After_Filtering_Read1_Mean_Length,fastp_After_Filtering_Read2_Mean_Length,fastp_Low_Quality_Reads,fastp_Too_Many_N_Reads,fastp_Too_Short_Reads,fastp_Too_Long_Reads,fastp_Duplication_Rate,fastp_Adapter_Trimmed_Reads,fastp_Adapter_Trimmed_Bases,fastp_Read1_Before_Filtering_Total_Cycles,fastp_Read1_After_Filtering_Total_Cycles,fastp_Read2_Before_Filtering_Total_Cycles,fastp_Read2_After_Filtering_Total_Cycles,fastp_Read1_Before_Filtering_Q30_Pct,fastp_Read2_Before_Filtering_Q30_Pct,fastp_Before_Filtering_Q30_Pct,fastp_Before_Filtering_Total_Bases,fastp_Passed_Filter_Pct",
         )
 
     if quast_path is not None:
@@ -63,13 +63,13 @@ def process_qc_data(
         process_quast_data(
             input_path=quast_path,
             output_path="parsed_quast.tsv",
-            filter_columns="# contigs, Largest contig, Total length, GC (%), # N's per 100 kbp, N50, N90, L50, L90",
-            replace_header="Quast_Contigs,Quast_Largest_Contig,Quast_Total_Length,Quast_GC_Pct,Ns_Per_100kbp,Quast_N50,Quast_N90,Quast_L50,Quast_L90",
+            filter_columns="# contigs, Largest contig, Total length, GC (%), # N's per 100 kbp, N50, N90, L50, L90, Avg. coverage depth",
+            replace_header="Quast_Contigs,Quast_Largest_Contig,Quast_Total_Length,Quast_GC_Pct,Ns_Per_100kbp,Quast_N50,Quast_N90,Quast_L50,Quast_L90,Quast_Avg_Coverage_Depth",
             transpose=True,
         )
         _write_header_if_empty(
             "parsed_quast.tsv",
-            "Quast_Contigs\tQuast_Largest_Contig\tQuast_Total_Length\tQuast_GC_Pct\tNs_Per_100kbp\tQuast_N50\tQuast_N90\tQuast_L50\tQuast_L90",
+            "Quast_Contigs\tQuast_Largest_Contig\tQuast_Total_Length\tQuast_GC_Pct\tNs_Per_100kbp\tQuast_N50\tQuast_N90\tQuast_L50\tQuast_L90\tQuast_Avg_Coverage_Depth",
         )
 
     if plasmidfinder_path is not None:
@@ -103,12 +103,12 @@ def process_qc_data(
         process_amrfinderplus_data(
             input_path=amrfinder_path,
             output_path="parsed_amrfinder.tsv",
-            filter_columns="Contig id,Start,Stop,Strand,Gene symbol,Sequence name,Subclass,% Coverage of reference sequence,% Identity to reference sequence,AMR_dbv_toolv",
-            replace_header="AMR_ContigID,AMR_Start,AMR_Stop,AMR_Strand,AMR_ElementSymbol,AMR_ElementName,AMR_Subclass,AMR_Coverage,AMR_Identity,AMR_dbv_toolv",
+            filter_columns="Contig id,Start,Stop,Strand,Gene symbol,Sequence name,Subclass,% Coverage of reference sequence,% Identity to reference sequence,AMR_dbv_toolv,Subtype,Method",
+            replace_header="AMR_ContigID,AMR_Start,AMR_Stop,AMR_Strand,AMR_ElementSymbol,AMR_ElementName,AMR_Subclass,AMR_Coverage,AMR_Identity,AMR_dbv_toolv,AMR_Subtype,AMR_Method",
         )
         _write_header_if_empty(
             "parsed_amrfinder.tsv",
-            "AMR_ContigID\tAMR_Start\tAMR_Stop\tAMR_Strand\tAMR_ElementSymbol\tAMR_ElementName\tAMR_Subclass\tAMR_Coverage\tAMR_Identity\tAMR_dbv_toolv",
+            "AMR_ContigID\tAMR_Start\tAMR_Stop\tAMR_Strand\tAMR_ElementSymbol\tAMR_ElementName\tAMR_Subclass\tAMR_Coverage\tAMR_Identity\tAMR_dbv_toolv\tAMR_Subtype\tAMR_Method",
         )
 
     if pmlst_path is not None:
